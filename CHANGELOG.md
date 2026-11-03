@@ -37,3 +37,11 @@ Todas as alterações notáveis neste projeto serão documentadas neste arquivo.
 - Syntax highlighting inicial para arquivos `.mas`.
 - Montador integrado com suporte às 13 instruções do MARIE + diretivas `DEC` e `HEX`.
 - Exemplos de programas em `exemplos/`.
+
+---
+
+## [0.0.4] - 2026-11-03
+
+### Adicionado
+
+- Correção do readme e documentação do projeto
