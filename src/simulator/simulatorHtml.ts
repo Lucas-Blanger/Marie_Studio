@@ -221,6 +221,8 @@ export function getHtmlForWebview(): string {
       <button id="btnPlay" class="btn-primary">Executar</button>
       <button id="btnPause">Pausar</button>
       <button id="btnStep">Passo (Step)</button>
+      <button id="btnBack" title="Voltar um passo do histórico">Voltar</button>
+      <button id="btnForward" title="Avançar um passo do histórico">Avançar</button>
       <button id="btnReset" class="btn-danger">Reiniciar</button>
     </div>
   </div>
@@ -462,6 +464,8 @@ export function getHtmlForWebview(): string {
 
     let isAutoRunning = false;
     let timerId = null;
+    let resumeBreakpoint = false;
+    let awaitingStep = false;
 
     const valAC = document.getElementById('valAC');
     const subAC = document.getElementById('subAC');
@@ -531,11 +535,24 @@ export function getHtmlForWebview(): string {
 
     document.getElementById('btnStep').addEventListener('click', () => {
       stopAutoRun();
+      resumeBreakpoint = false;
       vscode.postMessage({ command: 'step' });
+    });
+
+    document.getElementById('btnBack').addEventListener('click', () => {
+      stopAutoRun();
+      resumeBreakpoint = false;
+      vscode.postMessage({ command: 'back' });
+    });
+    document.getElementById('btnForward').addEventListener('click', () => {
+      stopAutoRun();
+      resumeBreakpoint = false;
+      vscode.postMessage({ command: 'forward' });
     });
 
     document.getElementById('btnReset').addEventListener('click', () => {
       stopAutoRun();
+      resumeBreakpoint = false;
       vscode.postMessage({ command: 'reset' });
     });
 
@@ -558,10 +575,10 @@ export function getHtmlForWebview(): string {
     }
 
     function runLoop() {
-      if (!isAutoRunning) return;
-      vscode.postMessage({ command: 'step' });
-      const delay = parseInt(speedSlider.value, 10);
-      timerId = setTimeout(runLoop, delay);
+      if (!isAutoRunning || awaitingStep) return;
+      awaitingStep = true;
+      vscode.postMessage({ command: 'step', auto: true, skipBreakpoint: resumeBreakpoint });
+      resumeBreakpoint = false;
     }
 
     document.getElementById('btnSubmitInput').addEventListener('click', submitInput);
@@ -624,6 +641,15 @@ export function getHtmlForWebview(): string {
       const msg = event.data;
       if (msg.command === 'updateState') {
         const s = msg.state;
+        awaitingStep = false;
+        document.getElementById('btnBack').disabled = !s.canStepBack;
+        document.getElementById('btnForward').disabled = !s.canStepForward;
+        if (msg.breakpointHit) {
+          resumeBreakpoint = true;
+          stopAutoRun();
+        } else if (isAutoRunning && s.status !== 'halted' && s.status !== 'error' && s.status !== 'waiting_input') {
+          timerId = setTimeout(runLoop, parseInt(speedSlider.value, 10));
+        }
         valAC.innerText = s.ac;
         subAC.innerText = '0x' + s.acHex;
         valPC.innerText = s.pc;
@@ -684,7 +710,7 @@ export function getHtmlForWebview(): string {
         }
 
         if (s.output && s.output.length > 0) {
-          consoleLog.innerText = s.output.map(o => '> ' + o).join('\\n');
+          consoleLog.innerText = s.output.map(o => '> ' + o).join('\\n') + (s.logMessage ? '\\n' + s.logMessage : '');
         } else {
           consoleLog.innerText = s.logMessage || 'Sem saídas ainda.';
         }

@@ -12,6 +12,29 @@ export class MarieSimulatorPanel {
   private _engine: SimulatorEngine = new SimulatorEngine();
   private _assemblyResult?: AssembleResult;
   private _sourceEditor?: vscode.TextEditor;
+  private _breakpoints = new Set<number>();
+  private static _breakpointDecoration = vscode.window.createTextEditorDecorationType({
+    gutterIconPath: vscode.Uri.parse("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%23e5484d'/%3E%3C/svg%3E"),
+    gutterIconSize: "contain",
+  });
+
+  public static toggleBreakpoint(editor: vscode.TextEditor) {
+    if (editor.document.languageId !== "marie") return;
+    const panel = MarieSimulatorPanel.currentPanel;
+    if (!panel || panel._sourceEditor?.document.uri.toString() !== editor.document.uri.toString()) {
+      vscode.window.showInformationMessage("Abra o simulador deste arquivo para marcar breakpoints.");
+      return;
+    }
+    const line = editor.selection.active.line + 1;
+    if (panel._breakpoints.has(line)) panel._breakpoints.delete(line);
+    else panel._breakpoints.add(line);
+    panel.showBreakpoints();
+  }
+
+  private showBreakpoints() {
+    this._sourceEditor?.setDecorations(MarieSimulatorPanel._breakpointDecoration,
+      [...this._breakpoints].map(line => new vscode.Range(line - 1, 0, line - 1, 0)));
+  }
 
   private static _decorationType = vscode.window.createTextEditorDecorationType({
     backgroundColor: "rgba(255, 200, 0, 0.25)",
@@ -70,7 +93,14 @@ export class MarieSimulatorPanel {
       async (message) => {
         switch (message.command) {
           case "step":
-            await this.step();
+            await this.step(message.auto === true, message.skipBreakpoint === true);
+            break;
+          case "back":
+          case "forward":
+            if (this._engine.navigateHistory(message.command === "back" ? -1 : 1)) {
+              this.highlightCurrentLine();
+              this.sendStateToWebview();
+            }
             break;
           case "reset":
             this.reset();
@@ -88,7 +118,12 @@ export class MarieSimulatorPanel {
   }
 
   public loadEditor(editor: vscode.TextEditor) {
+    if (this._sourceEditor && this._sourceEditor.document.uri.toString() !== editor.document.uri.toString()) {
+      this._sourceEditor.setDecorations(MarieSimulatorPanel._breakpointDecoration, []);
+      this._breakpoints.clear();
+    }
     this._sourceEditor = editor;
+    this.showBreakpoints();
     const source = editor.document.getText();
     this._assemblyResult = assemble(source);
 
@@ -110,7 +145,13 @@ export class MarieSimulatorPanel {
     this.sendStateToWebview();
   }
 
-  private async step(): Promise<boolean> {
+  private async step(auto = false, skipBreakpoint = false): Promise<boolean> {
+    const line = this._assemblyResult?.addressToLineMap.find(item => item.address === this._engine.pc)?.lineNumber;
+    if (auto && !skipBreakpoint && line !== undefined && this._breakpoints.has(line)) {
+      this.highlightCurrentLine(true);
+      this.sendStateToWebview("Breakpoint na linha " + line, true);
+      return false;
+    }
     let logMsg = "";
     const success = this._engine.step((msg) => {
       logMsg = msg;
@@ -133,14 +174,14 @@ export class MarieSimulatorPanel {
     this.sendStateToWebview(`INPUT recebido: ${value}`);
   }
 
-  private highlightCurrentLine() {
+  private highlightCurrentLine(atBreakpoint = false) {
     if (!this._sourceEditor || !this._assemblyResult) return;
 
     const currentPc = this._engine.pc;
     const status = this._engine.status;
 
     const targetAddr =
-      status === "running" || status === "paused" || status === "waiting_input"
+      !atBreakpoint && (status === "running" || status === "paused" || status === "waiting_input")
         ? Math.max(0, currentPc - 1)
         : currentPc;
 
@@ -158,10 +199,11 @@ export class MarieSimulatorPanel {
     }
   }
 
-  private sendStateToWebview(message?: string) {
+  private sendStateToWebview(message?: string, breakpointHit = false) {
     this._panel.webview.postMessage({
       command: "updateState",
       state: this._engine.getState(message),
+      breakpointHit,
     });
   }
 
@@ -169,6 +211,7 @@ export class MarieSimulatorPanel {
     MarieSimulatorPanel.currentPanel = undefined;
     if (this._sourceEditor) {
       this._sourceEditor.setDecorations(MarieSimulatorPanel._decorationType, []);
+      this._sourceEditor.setDecorations(MarieSimulatorPanel._breakpointDecoration, []);
     }
     this._panel.dispose();
     while (this._disposables.length) {

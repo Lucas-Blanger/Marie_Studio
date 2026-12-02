@@ -33,9 +33,11 @@ Este projeto foi desenvolvido como a **Atividade Prática Final da Disciplina de
   - **Hover (Dicas ao passar o mouse):** explicações técnicas em português com opcodes e operações em RTL ($AC \leftarrow M[X]$).
   - **Ir para Definição (`F12` / `Ctrl+Click`):** navegação instantânea do operando para a linha onde o rótulo foi definido.
 - **Simulador Visual Interativo (Debugger Webview):**
+  - **Breakpoints:** marque linhas no editor para pausar a execução antes da instrução desejada.
+  - **Histórico de Execução:** navegue pelos estados anteriores e seguintes da CPU e da memória com **Voltar** e **Avançar**.
   - **Diagrama do Caminho de Dados (Data Path - estilo Marie.js):** esquema vetorial interativo em SVG com os registradores (`IR`, `OUT`, `IN`, `AC`, `MBR`, `PC`, `MAR`), **Unidade de Controle**, **ULA (ALU)** e **Memória Principal (`M[MAR]`)** com barramentos coloridos lidos/escritos em tempo real.
   - **Grade da Memória RAM:** visualização completa das 4096 palavras de memória com destaque de leitura (azul) e escrita (verde).
-  - **Controles de Execução:** botões de **Executar**, **Pausar**, **Passo a Passo (Step)**, **Reiniciar** e slider de ajuste de velocidade.
+  - **Controles de Execução:** botões de **Executar**, **Pausar**, **Passo a Passo (Step)**, **Voltar**, **Avançar**, **Reiniciar** e slider de ajuste de velocidade.
   - **Entrada de Dados (INPUT):** formulário direto no painel com foco automático e envio por tecla `Enter`.
   - **Destaque no Editor:** sincronização da instrução em execução com destaque na linha correspondente do arquivo de código fonte.
 - **Ícone Personalizado:** ícone oficial para arquivos `.mas` e `.marie` no Explorer do VS Code.
