@@ -56,6 +56,9 @@ export function getHtmlForWebview(): string {
     button.btn-primary { background: #238636; color: #fff; border-color: #2ea043; }
     button.btn-primary:hover { background: #2ea043; }
     button.btn-danger { background: #da3633; color: #fff; border-color: #f85149; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .source-notice { display: none; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--yellow); border-radius: 8px; background: #d299221a; }
+    .source-notice.active { display: flex; }
     
     .view-tabs {
       display: flex;
@@ -243,6 +246,11 @@ export function getHtmlForWebview(): string {
       <button id="btnForward" title="Avançar um passo do histórico">Avançar</button>
       <button id="btnReset" class="btn-danger">Reiniciar</button>
     </div>
+  </div>
+
+  <div class="source-notice" id="sourceNotice" role="status">
+    <span id="sourceNoticeText"></span>
+    <button id="btnReassemble">Remontar e reiniciar</button>
   </div>
 
   <div class="cycle-view" aria-label="Ciclo da instrução">
@@ -490,6 +498,7 @@ export function getHtmlForWebview(): string {
     let timerId = null;
     let resumeBreakpoint = false;
     let awaitingStep = false;
+    let simulationBlocked = false;
     let cycleStages = [];
     let selectedPhase = 'execute';
 
@@ -640,7 +649,13 @@ export function getHtmlForWebview(): string {
       vscode.postMessage({ command: 'reset' });
     });
 
+    document.getElementById('btnReassemble').addEventListener('click', () => {
+      stopAutoRun();
+      vscode.postMessage({ command: 'reassemble' });
+    });
+
     document.getElementById('btnPlay').addEventListener('click', () => {
+      if (simulationBlocked) return;
       if (!isAutoRunning) {
         isAutoRunning = true;
         document.getElementById('btnPlay').innerText = 'Rodando...';
@@ -659,7 +674,7 @@ export function getHtmlForWebview(): string {
     }
 
     function runLoop() {
-      if (!isAutoRunning || awaitingStep) return;
+      if (!isAutoRunning || awaitingStep || simulationBlocked) return;
       awaitingStep = true;
       vscode.postMessage({ command: 'step', auto: true, skipBreakpoint: resumeBreakpoint });
       resumeBreakpoint = false;
@@ -725,6 +740,16 @@ export function getHtmlForWebview(): string {
       const msg = event.data;
       if (msg.command === 'updateState') {
         const s = msg.state;
+        simulationBlocked = !!msg.sourceOutdated || msg.assemblyErrors > 0;
+        const sourceNotice = document.getElementById('sourceNotice');
+        sourceNotice.classList.toggle('active', simulationBlocked);
+        document.getElementById('sourceNoticeText').textContent = msg.sourceOutdated
+          ? 'O arquivo mudou. Remonte para executar o código atual.'
+          : msg.assemblyErrors > 0 ? 'A montagem encontrou ' + msg.assemblyErrors + ' erro(s). Corrija o arquivo e remonte.' : '';
+        if (simulationBlocked) { stopAutoRun(); inputModal.classList.remove('active'); }
+        for (const id of ['btnPlay', 'btnStep', 'btnBack', 'btnForward', 'btnReset', 'btnSubmitInput', 'btnSubmitPanelInput']) {
+          document.getElementById(id).disabled = simulationBlocked;
+        }
         cycleStages = s.cycleTrace || [];
         for (const phase of ['fetch', 'decode', 'execute']) {
           const card = document.getElementById('cycle-' + phase);
@@ -734,12 +759,12 @@ export function getHtmlForWebview(): string {
         }
         showCyclePhase(selectedPhase);
         awaitingStep = false;
-        document.getElementById('btnBack').disabled = !s.canStepBack;
-        document.getElementById('btnForward').disabled = !s.canStepForward;
+        document.getElementById('btnBack').disabled = simulationBlocked || !s.canStepBack;
+        document.getElementById('btnForward').disabled = simulationBlocked || !s.canStepForward;
         if (msg.breakpointHit) {
           resumeBreakpoint = true;
           stopAutoRun();
-        } else if (isAutoRunning && s.status !== 'halted' && s.status !== 'error' && s.status !== 'waiting_input') {
+        } else if (!simulationBlocked && isAutoRunning && s.status !== 'halted' && s.status !== 'error' && s.status !== 'waiting_input') {
           timerId = setTimeout(runLoop, parseInt(speedSlider.value, 10));
         }
         valAC.innerText = s.ac;
@@ -786,7 +811,7 @@ export function getHtmlForWebview(): string {
           stopAutoRun();
         }
 
-        if (s.status === 'waiting_input') {
+        if (s.status === 'waiting_input' && !simulationBlocked) {
           inputModal.classList.add('active');
           inputNumber.focus();
           if (inputPanelCard) {
@@ -822,6 +847,7 @@ export function getHtmlForWebview(): string {
         }
       }
     });
+    vscode.postMessage({ command: 'ready' });
   </script>
 </body>
 </html>`;

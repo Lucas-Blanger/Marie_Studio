@@ -33,6 +33,7 @@ Este projeto foi desenvolvido como a **Atividade Prática Final da Disciplina de
   - **Hover (Dicas ao passar o mouse):** explicações técnicas em português com opcodes e operações em RTL ($AC \leftarrow M[X]$).
   - **Ir para Definição (`F12` / `Ctrl+Click`):** navegação instantânea do operando para a linha onde o rótulo foi definido.
 - **Simulador Visual Interativo (Debugger Webview):**
+  - **Sincronização com o Editor:** avisa quando o arquivo é alterado e permite remontar e reiniciar; erros de montagem impedem a execução.
   - **Breakpoints:** marque linhas no editor para pausar a execução antes da instrução desejada.
   - **Histórico de Execução:** navegue pelos estados anteriores e seguintes da CPU e da memória com **Voltar** e **Avançar**.
   - **Ciclo da Instrução:** acompanhe **Fetch**, **Decode** e **Execute**, com destaque dos registradores alterados e animação das conexões ativas no caminho de dados.

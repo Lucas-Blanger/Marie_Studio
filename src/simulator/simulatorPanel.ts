@@ -12,6 +12,7 @@ export class MarieSimulatorPanel {
   private _engine: SimulatorEngine = new SimulatorEngine();
   private _assemblyResult?: AssembleResult;
   private _sourceEditor?: vscode.TextEditor;
+  private _sourceOutdated = false;
   private _breakpoints = new Set<number>();
   private static _breakpointDecoration = vscode.window.createTextEditorDecorationType({
     gutterIconPath: vscode.Uri.parse("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%23e5484d'/%3E%3C/svg%3E"),
@@ -88,22 +89,34 @@ export class MarieSimulatorPanel {
     this._extensionUri = extensionUri;
 
     this._panel.onDidDispose(() => this.dispose(), null, this._disposables);
+    vscode.workspace.onDidChangeTextDocument((event) => {
+      if (event.document.uri.toString() !== this._sourceEditor?.document.uri.toString() || event.contentChanges.length === 0) return;
+      this._sourceOutdated = true;
+      this.sendStateToWebview();
+    }, null, this._disposables);
 
     this._panel.webview.onDidReceiveMessage(
       async (message) => {
         switch (message.command) {
+          case "ready":
+            this.sendStateToWebview();
+            break;
+          case "reassemble":
+            if (this._sourceEditor) this.loadEditor(this._sourceEditor);
+            break;
           case "step":
             await this.step(message.auto === true, message.skipBreakpoint === true);
             break;
           case "back":
           case "forward":
+            if (this.isBlocked()) break;
             if (this._engine.navigateHistory(message.command === "back" ? -1 : 1)) {
               this.highlightCurrentLine();
               this.sendStateToWebview();
             }
             break;
           case "reset":
-            this.reset();
+            if (!this.isBlocked()) this.reset();
             break;
           case "inputProvided":
             await this.handleInput(message.value);
@@ -123,6 +136,7 @@ export class MarieSimulatorPanel {
       this._breakpoints.clear();
     }
     this._sourceEditor = editor;
+    this._sourceOutdated = false;
     this.showBreakpoints();
     const source = editor.document.getText();
     this._assemblyResult = assemble(source);
@@ -146,6 +160,10 @@ export class MarieSimulatorPanel {
   }
 
   private async step(auto = false, skipBreakpoint = false): Promise<boolean> {
+    if (this.isBlocked()) {
+      this.sendStateToWebview();
+      return false;
+    }
     const line = this._assemblyResult?.addressToLineMap.find(item => item.address === this._engine.pc)?.lineNumber;
     if (auto && !skipBreakpoint && line !== undefined && this._breakpoints.has(line)) {
       this.highlightCurrentLine(true);
@@ -163,6 +181,7 @@ export class MarieSimulatorPanel {
   }
 
   private async handleInput(valueStr: string) {
+    if (this.isBlocked() || this._engine.status !== "waiting_input") return;
     const value = parseInt(valueStr, 10);
     if (isNaN(value)) {
       vscode.window.showErrorMessage("Por favor, digite um número inteiro válido.");
@@ -204,7 +223,13 @@ export class MarieSimulatorPanel {
       command: "updateState",
       state: this._engine.getState(message),
       breakpointHit,
+      sourceOutdated: this._sourceOutdated,
+      assemblyErrors: this._assemblyResult?.errors.length ?? 0,
     });
+  }
+
+  private isBlocked(): boolean {
+    return this._sourceOutdated || (this._assemblyResult?.errors.length ?? 0) > 0;
   }
 
   public dispose() {
