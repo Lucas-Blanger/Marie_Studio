@@ -94,6 +94,12 @@ export function getHtmlForWebview(): string {
     .reg-title { font-size: 0.75rem; color: #8b949e; font-weight: 600; text-transform: uppercase; margin-bottom: 4px; }
     .reg-value { font-family: monospace; font-size: 1.2rem; font-weight: bold; color: #f0f6fc; }
     .reg-sub { font-size: 0.75rem; color: #8b949e; }
+    .cycle-view { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .cycle-stage { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 8px; padding: 10px; cursor: pointer; min-height: 76px; }
+    .cycle-stage.active { border-color: var(--accent); box-shadow: 0 0 8px rgba(88, 166, 255, 0.3); }
+    .cycle-stage strong { display: block; color: var(--accent); font-size: 0.85rem; }
+    .cycle-stage span { display: block; margin-top: 4px; font-size: 0.8rem; overflow-wrap: anywhere; }
+    .cycle-stage small { display: block; margin-top: 4px; color: #7ee787; }
 
     /* Estilos do Data Path SVG */
     .datapath-card {
@@ -110,6 +116,18 @@ export function getHtmlForWebview(): string {
       width: 100%;
       max-width: 950px;
       height: auto;
+    }
+    .datapath-svg .flow-active {
+      stroke: #ffd166;
+      stroke-dasharray: 10 6;
+      filter: drop-shadow(0 0 4px #ffd166);
+      animation: flow-forward 0.8s linear 2;
+    }
+    .datapath-svg .flow-active.flow-reverse { animation-name: flow-reverse; }
+    @keyframes flow-forward { to { stroke-dashoffset: -32; } }
+    @keyframes flow-reverse { to { stroke-dashoffset: 32; } }
+    @media (prefers-reduced-motion: reduce) {
+      .datapath-svg .flow-active { animation: none; }
     }
 
     .main-section { display: grid; grid-template-columns: 1fr 280px; gap: 16px; }
@@ -227,6 +245,12 @@ export function getHtmlForWebview(): string {
     </div>
   </div>
 
+  <div class="cycle-view" aria-label="Ciclo da instrução">
+    <div class="cycle-stage" id="cycle-fetch" role="button" tabindex="0"><strong>1 · Fetch</strong><span>Aguardando instrução</span><small></small></div>
+    <div class="cycle-stage" id="cycle-decode" role="button" tabindex="0"><strong>2 · Decode</strong><span>—</span><small></small></div>
+    <div class="cycle-stage" id="cycle-execute" role="button" tabindex="0"><strong>3 · Execute</strong><span>—</span><small></small></div>
+  </div>
+
   <div class="view-tabs">
     <button class="tab-btn active" id="tabDatapath">Caminho de Dados (Data Path)</button>
     <button class="tab-btn" id="tabMemory">Grade de Memória RAM</button>
@@ -314,13 +338,13 @@ export function getHtmlForWebview(): string {
 
       <!-- 3. BARRAMENTOS PRINCIPAIS -->
       <!-- Read Bus (Azul - Superior) -->
-      <line x1="150" y1="65" x2="800" y2="65" stroke="#58a6ff" stroke-width="2" marker-end="url(#arrow-blue)"/>
+      <line id="flow-read" x1="150" y1="65" x2="800" y2="65" stroke="#58a6ff" stroke-width="2" marker-end="url(#arrow-blue)"/>
 
       <!-- Data Bus (Verde - Inferior Espesso) -->
-      <path d="M 180 340 L 800 340" stroke="#2ea043" stroke-width="6" fill="none"/>
+      <path id="flow-data" d="M 180 340 L 800 340" stroke="#2ea043" stroke-width="6" fill="none"/>
 
       <!-- Write Bus (Vermelho - Inferior) -->
-      <line x1="150" y1="370" x2="800" y2="370" stroke="#f85149" stroke-width="2" marker-end="url(#arrow-red)"/>
+      <line id="flow-write" x1="150" y1="370" x2="800" y2="370" stroke="#f85149" stroke-width="2" marker-end="url(#arrow-red)"/>
 
       <!-- 4. CAIXAS DOS REGISTRADORES (Centro) -->
       <!-- IR -->
@@ -329,7 +353,7 @@ export function getHtmlForWebview(): string {
         <text x="207" y="118" fill="#8b949e" font-size="11" text-anchor="middle">IR</text>
         <text x="207" y="138" fill="#f0f6fc" font-size="14" font-family="monospace" font-weight="bold" text-anchor="middle" id="svg-val-ir">0000</text>
         <line x1="207" y1="65" x2="207" y2="100" stroke="#58a6ff" stroke-dasharray="2 2" stroke-width="1.5"/>
-        <line x1="207" y1="150" x2="207" y2="340" stroke="#2ea043" stroke-width="4"/>
+        <line id="flow-ir" x1="207" y1="150" x2="207" y2="340" stroke="#2ea043" stroke-width="4"/>
       </g>
 
       <!-- OUT -->
@@ -338,7 +362,7 @@ export function getHtmlForWebview(): string {
         <text x="297" y="118" fill="#8b949e" font-size="11" text-anchor="middle">OUT</text>
         <text x="297" y="138" fill="#f0f6fc" font-size="14" font-family="monospace" font-weight="bold" text-anchor="middle" id="svg-val-out">0000</text>
         <line x1="297" y1="65" x2="297" y2="100" stroke="#58a6ff" stroke-dasharray="2 2" stroke-width="1.5"/>
-        <line x1="297" y1="150" x2="297" y2="340" stroke="#2ea043" stroke-width="4"/>
+        <line id="flow-out" x1="297" y1="150" x2="297" y2="340" stroke="#2ea043" stroke-width="4"/>
       </g>
 
       <!-- IN -->
@@ -347,7 +371,7 @@ export function getHtmlForWebview(): string {
         <text x="387" y="118" fill="#8b949e" font-size="11" text-anchor="middle">IN</text>
         <text x="387" y="138" fill="#f0f6fc" font-size="14" font-family="monospace" font-weight="bold" text-anchor="middle" id="svg-val-in">0000</text>
         <line x1="387" y1="65" x2="387" y2="100" stroke="#58a6ff" stroke-dasharray="2 2" stroke-width="1.5"/>
-        <line x1="387" y1="150" x2="387" y2="340" stroke="#2ea043" stroke-width="4"/>
+        <line id="flow-in" x1="387" y1="150" x2="387" y2="340" stroke="#2ea043" stroke-width="4"/>
       </g>
 
       <!-- AC -->
@@ -356,7 +380,7 @@ export function getHtmlForWebview(): string {
         <text x="477" y="118" fill="#58a6ff" font-size="11" font-weight="bold" text-anchor="middle">AC</text>
         <text x="477" y="138" fill="#f0f6fc" font-size="14" font-family="monospace" font-weight="bold" text-anchor="middle" id="svg-val-ac">0000</text>
         <line x1="477" y1="65" x2="477" y2="100" stroke="#58a6ff" stroke-dasharray="2 2" stroke-width="1.5"/>
-        <line x1="477" y1="150" x2="477" y2="340" stroke="#2ea043" stroke-width="4"/>
+        <line id="flow-ac" x1="477" y1="150" x2="477" y2="340" stroke="#2ea043" stroke-width="4"/>
       </g>
 
       <!-- MBR -->
@@ -366,9 +390,9 @@ export function getHtmlForWebview(): string {
         <text x="567" y="138" fill="#f0f6fc" font-size="14" font-family="monospace" font-weight="bold" text-anchor="middle" id="svg-val-mbr">0000</text>
         <line x1="567" y1="65" x2="567" y2="100" stroke="#58a6ff" stroke-dasharray="2 2" stroke-width="1.5"/>
         <!-- MBR to Data Bus -->
-        <line x1="567" y1="150" x2="567" y2="340" stroke="#2ea043" stroke-width="4" stroke-dasharray="4 2"/>
+        <line id="flow-mbr" x1="567" y1="150" x2="567" y2="340" stroke="#2ea043" stroke-width="4" stroke-dasharray="4 2"/>
         <!-- MBR Write Line -->
-        <line x1="595" y1="150" x2="595" y2="370" stroke="#f85149" stroke-width="2"/>
+        <line id="flow-mbr-write" x1="595" y1="150" x2="595" y2="370" stroke="#f85149" stroke-width="2"/>
       </g>
 
       <!-- PC -->
@@ -377,7 +401,7 @@ export function getHtmlForWebview(): string {
         <text x="657" y="118" fill="#8b949e" font-size="11" text-anchor="middle">PC</text>
         <text x="657" y="138" fill="#f0f6fc" font-size="14" font-family="monospace" font-weight="bold" text-anchor="middle" id="svg-val-pc">000</text>
         <line x1="657" y1="65" x2="657" y2="100" stroke="#58a6ff" stroke-dasharray="2 2" stroke-width="1.5"/>
-        <line x1="657" y1="150" x2="657" y2="340" stroke="#2ea043" stroke-width="4"/>
+        <line id="flow-pc" x1="657" y1="150" x2="657" y2="340" stroke="#2ea043" stroke-width="4"/>
       </g>
 
       <!-- MAR -->
@@ -386,7 +410,7 @@ export function getHtmlForWebview(): string {
         <text x="747" y="118" fill="#8b949e" font-size="11" text-anchor="middle">MAR</text>
         <text x="747" y="138" fill="#f0f6fc" font-size="14" font-family="monospace" font-weight="bold" text-anchor="middle" id="svg-val-mar">000</text>
         <line x1="747" y1="65" x2="747" y2="100" stroke="#58a6ff" stroke-dasharray="2 2" stroke-width="1.5"/>
-        <line x1="747" y1="150" x2="747" y2="340" stroke="#2ea043" stroke-width="4"/>
+        <line id="flow-mar" x1="747" y1="150" x2="747" y2="340" stroke="#2ea043" stroke-width="4"/>
         <!-- MAR output to Main Memory address port -->
         <line x1="785" y1="125" x2="800" y2="125" stroke="#2ea043" stroke-width="2" marker-end="url(#arrow-green)"/>
       </g>
@@ -399,9 +423,9 @@ export function getHtmlForWebview(): string {
         <text x="540" y="222" fill="#8b949e" font-size="9">-</text>
 
         <!-- Linha AC -> ULA -->
-        <line x1="490" y1="150" x2="490" y2="210" stroke="#2ea043" stroke-width="2" marker-end="url(#arrow-green)"/>
+        <line id="flow-alu" x1="490" y1="150" x2="490" y2="210" stroke="#2ea043" stroke-width="2" marker-end="url(#arrow-green)"/>
         <!-- Linha MBR -> ULA -->
-        <line x1="550" y1="150" x2="550" y2="210" stroke="#2ea043" stroke-width="2" marker-end="url(#arrow-green)"/>
+        <line id="flow-alu-mbr" x1="550" y1="150" x2="550" y2="210" stroke="#2ea043" stroke-width="2" marker-end="url(#arrow-green)"/>
 
         <!-- Linhas de Condição ULA -> Control Unit -->
         <path d="M 505 245 L 150 245" stroke="#8b949e" stroke-width="1.5" stroke-dasharray="3 3"/>
@@ -466,6 +490,65 @@ export function getHtmlForWebview(): string {
     let timerId = null;
     let resumeBreakpoint = false;
     let awaitingStep = false;
+    let cycleStages = [];
+    let selectedPhase = 'execute';
+
+    function showCyclePhase(phase) {
+      selectedPhase = phase;
+      const stage = cycleStages.find(item => item.phase === phase);
+      for (const name of ['fetch', 'decode', 'execute']) {
+        document.getElementById('cycle-' + name).classList.toggle('active', !!stage && name === phase);
+      }
+      document.querySelectorAll('.reg-card').forEach(card => card.classList.remove('highlight'));
+      document.querySelectorAll('.datapath-svg .flow-active').forEach(path => path.classList.remove('flow-active', 'flow-reverse'));
+      if (!stage) return;
+      document.querySelector('.datapath-svg').getBoundingClientRect();
+      const idByRegister = { AC: 'valAC', PC: 'valPC', IR: 'valIR', MAR: 'valMAR', MBR: 'valMBR', IN: 'valIN', OUT: 'valOUT' };
+      for (const name of stage.changed) {
+        const value = document.getElementById(idByRegister[name]);
+        if (value) value.closest('.reg-card').classList.add('highlight');
+      }
+      // Cada caminho segue o sentido real do dado: linhas verticais saem do
+      // registrador para baixo e entram nele para cima; o barramento vai
+      // para a memória à direita e volta dela à esquerda.
+      const flows = [];
+      const addFlow = (name, reverse = false) => flows.push({ name, reverse });
+      if (phase === 'fetch') {
+        addFlow('read'); addFlow('data', true); addFlow('mbr', true); addFlow('ir', true);
+      } else if (phase === 'decode') {
+        addFlow('ir');
+      } else {
+        const decode = cycleStages.find(item => item.phase === 'decode');
+        const instruction = decode ? decode.description.split(' ')[0].toUpperCase() : '';
+        if (['LOAD', 'ADD', 'SUBT', 'ADDI', 'JUMPI'].includes(instruction)) {
+          addFlow('data', true); addFlow('mbr', true);
+        }
+        if (['LOAD', 'ADD', 'SUBT', 'ADDI'].includes(instruction)) addFlow('ac', true);
+        if (['ADD', 'SUBT', 'ADDI'].includes(instruction)) { addFlow('alu'); addFlow('alu-mbr'); }
+        if (instruction === 'STORE') { addFlow('ac'); addFlow('data'); addFlow('write'); }
+        if (instruction === 'JnS'.toUpperCase()) { addFlow('pc'); addFlow('data'); addFlow('write'); }
+        if (instruction === 'OUTPUT') { addFlow('ac'); addFlow('data', true); addFlow('out', true); }
+        if (instruction === 'INPUT' && stage.changed.length) { addFlow('in'); addFlow('data'); addFlow('ac', true); }
+        if (instruction === 'JUMP') { addFlow('ir'); addFlow('data'); addFlow('pc', true); }
+        if (instruction === 'JUMPI') addFlow('pc', true);
+        if (instruction === 'SKIPCOND') addFlow('ac');
+      }
+      for (const flow of flows) {
+        const path = document.getElementById('flow-' + flow.name);
+        if (path) {
+          path.classList.add('flow-active');
+          if (flow.reverse) path.classList.add('flow-reverse');
+        }
+      }
+    }
+
+    for (const phase of ['fetch', 'decode', 'execute']) {
+      const card = document.getElementById('cycle-' + phase);
+      card.addEventListener('click', () => showCyclePhase(phase));
+      card.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); showCyclePhase(phase); }
+      });
+    }
 
     const valAC = document.getElementById('valAC');
     const subAC = document.getElementById('subAC');
@@ -641,6 +724,14 @@ export function getHtmlForWebview(): string {
       const msg = event.data;
       if (msg.command === 'updateState') {
         const s = msg.state;
+        cycleStages = s.cycleTrace || [];
+        for (const phase of ['fetch', 'decode', 'execute']) {
+          const card = document.getElementById('cycle-' + phase);
+          const stage = cycleStages.find(item => item.phase === phase);
+          card.querySelector('span').textContent = stage ? stage.description : (phase === 'fetch' ? 'Aguardando instrução' : '—');
+          card.querySelector('small').textContent = stage && stage.changed.length ? 'Alterados: ' + stage.changed.join(', ') : '';
+        }
+        showCyclePhase(selectedPhase);
         awaitingStep = false;
         document.getElementById('btnBack').disabled = !s.canStepBack;
         document.getElementById('btnForward').disabled = !s.canStepForward;

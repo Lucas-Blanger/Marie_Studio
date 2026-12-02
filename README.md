@@ -35,6 +35,7 @@ Este projeto foi desenvolvido como a **Atividade Prática Final da Disciplina de
 - **Simulador Visual Interativo (Debugger Webview):**
   - **Breakpoints:** marque linhas no editor para pausar a execução antes da instrução desejada.
   - **Histórico de Execução:** navegue pelos estados anteriores e seguintes da CPU e da memória com **Voltar** e **Avançar**.
+  - **Ciclo da Instrução:** acompanhe **Fetch**, **Decode** e **Execute**, com destaque dos registradores alterados e animação das conexões ativas no caminho de dados.
   - **Diagrama do Caminho de Dados (Data Path - estilo Marie.js):** esquema vetorial interativo em SVG com os registradores (`IR`, `OUT`, `IN`, `AC`, `MBR`, `PC`, `MAR`), **Unidade de Controle**, **ULA (ALU)** e **Memória Principal (`M[MAR]`)** com barramentos coloridos lidos/escritos em tempo real.
   - **Grade da Memória RAM:** visualização completa das 4096 palavras de memória com destaque de leitura (azul) e escrita (verde).
   - **Controles de Execução:** botões de **Executar**, **Pausar**, **Passo a Passo (Step)**, **Voltar**, **Avançar**, **Reiniciar** e slider de ajuste de velocidade.

@@ -31,9 +31,16 @@ export interface SimulatorState {
   acIsNegative: boolean;
   canStepBack: boolean;
   canStepForward: boolean;
+  cycleTrace: CycleStage[];
 }
 
-type Snapshot = { memory: Uint16Array; pc: number; ac: number; ir: number; mar: number; mbr: number; inReg: number; outReg: number; status: SimulatorStatus; steps: number; output: string[]; lastModified: number; lastAccessed: number };
+export interface CycleStage {
+  phase: "fetch" | "decode" | "execute";
+  description: string;
+  changed: string[];
+}
+
+type Snapshot = { memory: Uint16Array; pc: number; ac: number; ir: number; mar: number; mbr: number; inReg: number; outReg: number; status: SimulatorStatus; steps: number; output: string[]; lastModified: number; lastAccessed: number; cycleTrace: CycleStage[] };
 
 export class SimulatorEngine {
   private _memory: Uint16Array = new Uint16Array(4096);
@@ -52,6 +59,7 @@ export class SimulatorEngine {
   private _lastAccessedMemory: number = -1;
   private _history: Snapshot[] = [];
   private _historyIndex = 0;
+  private _cycleTrace: CycleStage[] = [];
 
   public get pc(): number {
     return this._pc;
@@ -75,6 +83,7 @@ export class SimulatorEngine {
     this._output = [];
     this._lastModifiedMemory = -1;
     this._lastAccessedMemory = -1;
+    this._cycleTrace = [];
 
     if (assemblyResult.errors.length === 0) {
       for (let i = 0; i < assemblyResult.hex.length; i++) {
@@ -89,7 +98,7 @@ export class SimulatorEngine {
   }
 
   private snapshot(): Snapshot {
-    return { memory: this._memory.slice(), pc: this._pc, ac: this._ac, ir: this._ir, mar: this._mar, mbr: this._mbr, inReg: this._inReg, outReg: this._outReg, status: this._status, steps: this._steps, output: [...this._output], lastModified: this._lastModifiedMemory, lastAccessed: this._lastAccessedMemory };
+    return { memory: this._memory.slice(), pc: this._pc, ac: this._ac, ir: this._ir, mar: this._mar, mbr: this._mbr, inReg: this._inReg, outReg: this._outReg, status: this._status, steps: this._steps, output: [...this._output], lastModified: this._lastModifiedMemory, lastAccessed: this._lastAccessedMemory, cycleTrace: this._cycleTrace.map(stage => ({ ...stage, changed: [...stage.changed] })) };
   }
 
   private recordHistory() {
@@ -109,7 +118,22 @@ export class SimulatorEngine {
     this._mbr = s.mbr; this._inReg = s.inReg; this._outReg = s.outReg;
     this._status = s.status; this._steps = s.steps; this._output = [...s.output];
     this._lastModifiedMemory = s.lastModified; this._lastAccessedMemory = s.lastAccessed;
+    this._cycleTrace = s.cycleTrace.map(stage => ({ ...stage, changed: [...stage.changed] }));
     return true;
+  }
+
+  private registerValues(): Record<string, number> {
+    return { PC: this._pc, MAR: this._mar, MBR: this._mbr, IR: this._ir, AC: this._ac, IN: this._inReg, OUT: this._outReg };
+  }
+
+  private changedRegisters(before: Record<string, number>): string[] {
+    return Object.keys(before).filter(name => before[name] !== this.registerValues()[name]);
+  }
+
+  private finishCycle(afterFetch: Record<string, number>) {
+    const changed = this.changedRegisters(afterFetch);
+    if (this._lastModifiedMemory >= 0) changed.push(`M[${this._lastModifiedMemory.toString(16).toUpperCase().padStart(3, "0")}]`);
+    this._cycleTrace[2].changed = changed;
   }
 
   public step(onMessage?: (msg: string) => void): boolean {
@@ -125,6 +149,8 @@ export class SimulatorEngine {
       return false;
     }
 
+    const beforeFetch = this.registerValues();
+    const fetchedAddress = this._pc;
     this._status = "running";
     this._mar = this._pc;
     this._mbr = this._memory[this._mar];
@@ -134,6 +160,13 @@ export class SimulatorEngine {
 
     const opcode = this._ir >>> 12;
     const operand = this._ir & 0x0fff;
+    const afterFetch = this.registerValues();
+    const mnemonic = ["JnS", "LOAD", "STORE", "ADD", "SUBT", "INPUT", "OUTPUT", "HALT", "SKIPCOND", "JUMP", "CLEAR", "ADDI", "JUMPI"][opcode] || "Inválida";
+    this._cycleTrace = [
+      { phase: "fetch", description: `M[${fetchedAddress.toString(16).toUpperCase().padStart(3, "0")}] → IR (${this._ir.toString(16).toUpperCase().padStart(4, "0")})`, changed: this.changedRegisters(beforeFetch) },
+      { phase: "decode", description: `${mnemonic} · operando ${operand.toString(16).toUpperCase().padStart(3, "0")}`, changed: [] },
+      { phase: "execute", description: `Executa ${mnemonic}`, changed: [] },
+    ];
 
     this._lastAccessedMemory = operand;
     this._lastModifiedMemory = -1;
@@ -174,6 +207,8 @@ export class SimulatorEngine {
       }
       case 0x5: { // INPUT
         this._status = "waiting_input";
+        this._cycleTrace[2].description = "Aguarda entrada para AC";
+        this.finishCycle(afterFetch);
         if (onMessage) {
           onMessage("Aguardando entrada de dados (INPUT)...");
         }
@@ -187,6 +222,8 @@ export class SimulatorEngine {
       }
       case 0x7: { // HALT
         this._status = "halted";
+        this._cycleTrace[2].description = "Encerra a execução";
+        this.finishCycle(afterFetch);
         if (onMessage) {
           onMessage("Programa finalizado (HALT).");
         }
@@ -228,6 +265,8 @@ export class SimulatorEngine {
       }
       default: {
         this._status = "error";
+        this._cycleTrace[2].description = "Opcode inválido";
+        this.finishCycle(afterFetch);
         if (onMessage) {
           onMessage(`Erro: Opcode inválido ${opcode.toString(16).toUpperCase()}`);
         }
@@ -237,14 +276,19 @@ export class SimulatorEngine {
     }
 
     this._status = "paused";
+    this.finishCycle(afterFetch);
     this.recordHistory();
     return true;
   }
 
   public handleInput(value: number) {
+    const beforeInput = this.registerValues();
     this._inReg = value;
     this._ac = this.signedWord(this.toWord(value));
     this._status = "paused";
+    if (this._cycleTrace[2]?.phase === "execute") {
+      this._cycleTrace[2] = { phase: "execute", description: `Entrada ${this._ac} → AC`, changed: this.changedRegisters(beforeInput) };
+    }
     this.recordHistory();
   }
 
@@ -279,6 +323,7 @@ export class SimulatorEngine {
       acIsNegative: this._ac < 0,
       canStepBack: this._historyIndex > 0,
       canStepForward: this._historyIndex < this._history.length - 1,
+      cycleTrace: this._cycleTrace,
     };
   }
 
