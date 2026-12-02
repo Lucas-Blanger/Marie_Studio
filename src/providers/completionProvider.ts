@@ -16,7 +16,7 @@ export class MarieCompletionProvider
     const lineText = document.lineAt(position.line).text;
     const lineUntilPos = lineText.substring(0, position.character).trim();
 
-    // Se estiver após SKIPCOND, sugere 000, 400, 800
+    // Se estiver após SKIPCOND, sugere as condições aceitas
     if (/SKIPCOND\s+$/i.test(lineUntilPos)) {
       items.push(
         this.createCompletion(
@@ -35,6 +35,12 @@ export class MarieCompletionProvider
           "800",
           "AC > 0",
           "Pula próxima instrução se o Acumulador for estritamente positivo",
+          vscode.CompletionItemKind.Value,
+        ),
+        this.createCompletion(
+          "C00",
+          "AC ≠ 0",
+          "Pula próxima instrução se o Acumulador não for zero",
           vscode.CompletionItemKind.Value,
         ),
       );

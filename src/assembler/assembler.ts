@@ -162,18 +162,27 @@ export function assemble(source: string): AssembleResult {
       let operandBits = "000";
 
       if (instruction === "SKIPCOND") {
-        const valueStr = parsed.operand ?? "0";
-        const value = parseInt(valueStr, 16);
-        if (
-          isNaN(value) ||
-          (value !== 0x000 && value !== 0x400 && value !== 0x800)
-        ) {
+        const valueStr = parsed.operand ?? "";
+        if (!/^(000|400|800|C00)$/i.test(valueStr)) {
           addError(
             parsed.lineNumber,
-            `condição inválida em SKIPCOND ("${parsed.operand}"). Use 000 (AC < 0), 400 (AC = 0) ou 800 (AC > 0).`,
+            `condição inválida em SKIPCOND ("${parsed.operand}"). Use 000 (AC < 0), 400 (AC = 0), 800 (AC > 0) ou C00 (AC ≠ 0).`,
             parsed.operandRange?.startColumn,
             parsed.operandRange?.endColumn,
           );
+        } else {
+          const value = parseInt(valueStr, 16);
+          operandBits = value.toString(16).toUpperCase().padStart(3, "0");
+        }
+      } else if (instruction === "LOADIMMI") {
+        const raw = parsed.operand;
+        const literal = raw && /^0x[0-9a-f]+$/i.test(raw) ? parseInt(raw.slice(2), 16)
+          : raw && /^\d+$/.test(raw) ? Number(raw) : undefined;
+        const value = literal ?? (raw ? symbolTable[raw] : undefined);
+        if (value === undefined || !Number.isInteger(value) || value < 0 || value > 0xfff) {
+          addError(parsed.lineNumber, `LOADIMMI requer um valor entre 0 e 4095 ou um label válido.`,
+            parsed.operandRange?.startColumn ?? parsed.instructionRange?.startColumn,
+            parsed.operandRange?.endColumn ?? parsed.instructionRange?.endColumn);
         } else {
           operandBits = value.toString(16).toUpperCase().padStart(3, "0");
         }

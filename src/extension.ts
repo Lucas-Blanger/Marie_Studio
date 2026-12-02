@@ -38,6 +38,10 @@ export function activate(context: vscode.ExtensionContext) {
     vscode.commands.registerCommand("marie.openSimulator", () => {
       MarieSimulatorPanel.createOrShow(context.extensionUri);
     }),
+    vscode.commands.registerCommand("marie.toggleBreakpoint", () => {
+      const editor = vscode.window.activeTextEditor;
+      if (editor) MarieSimulatorPanel.toggleBreakpoint(editor);
+    }),
   );
 
   // 4. Registra comando de Montar (Assemble)

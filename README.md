@@ -33,9 +33,13 @@ Este projeto foi desenvolvido como a **Atividade Prática Final da Disciplina de
   - **Hover (Dicas ao passar o mouse):** explicações técnicas em português com opcodes e operações em RTL ($AC \leftarrow M[X]$).
   - **Ir para Definição (`F12` / `Ctrl+Click`):** navegação instantânea do operando para a linha onde o rótulo foi definido.
 - **Simulador Visual Interativo (Debugger Webview):**
+  - **Sincronização com o Editor:** avisa quando o arquivo é alterado e permite remontar e reiniciar; erros de montagem impedem a execução.
+  - **Breakpoints:** marque linhas no editor para pausar a execução antes da instrução desejada.
+  - **Histórico de Execução:** navegue pelos estados anteriores e seguintes da CPU e da memória com **Voltar** e **Avançar**.
+  - **Ciclo da Instrução:** acompanhe **Fetch**, **Decode** e **Execute**, com destaque dos registradores alterados e animação das conexões ativas no caminho de dados.
   - **Diagrama do Caminho de Dados (Data Path - estilo Marie.js):** esquema vetorial interativo em SVG com os registradores (`IR`, `OUT`, `IN`, `AC`, `MBR`, `PC`, `MAR`), **Unidade de Controle**, **ULA (ALU)** e **Memória Principal (`M[MAR]`)** com barramentos coloridos lidos/escritos em tempo real.
   - **Grade da Memória RAM:** visualização completa das 4096 palavras de memória com destaque de leitura (azul) e escrita (verde).
-  - **Controles de Execução:** botões de **Executar**, **Pausar**, **Passo a Passo (Step)**, **Reiniciar** e slider de ajuste de velocidade.
+  - **Controles de Execução:** botões de **Executar**, **Pausar**, **Passo a Passo (Step)**, **Voltar**, **Avançar**, **Reiniciar** e slider de ajuste de velocidade.
   - **Entrada de Dados (INPUT):** formulário direto no painel com foco automático e envio por tecla `Enter`.
   - **Destaque no Editor:** sincronização da instrução em execução com destaque na linha correspondente do arquivo de código fonte.
 - **Ícone Personalizado:** ícone oficial para arquivos `.mas` e `.marie` no Explorer do VS Code.
@@ -117,11 +121,14 @@ Marie_Studio/
 | **INPUT**    | `5`    | $AC \leftarrow InREG$                     | Lê valor da entrada para o AC                                           |
 | **OUTPUT**   | `6`    | $OutREG \leftarrow AC$                    | Exibe valor do AC na saída                                              |
 | **HALT**     | `7`    | Parar execução                            | Interrompe a execução do programa                                       |
-| **SKIPCOND** | `8`    | Condição no AC                            | Pula próxima instrução se (`000`: AC < 0, `400`: AC = 0, `800`: AC > 0) |
+| **SKIPCOND** | `8`    | Condição no AC                            | Pula próxima instrução se (`000`: AC < 0, `400`: AC = 0, `800`: AC > 0, `C00`: AC ≠ 0) |
 | **JUMP**     | `9`    | $PC \leftarrow X$                         | Desvio incondicional para o endereço X                                  |
 | **CLEAR**    | `A`    | $AC \leftarrow 0$                         | Zera o Acumulador                                                       |
+| **LOADIMMI** | `A`    | $AC \leftarrow X$                         | Carrega valor imediato de 12 bits; `CLEAR` equivale a `LOADIMMI 0`      |
 | **ADDI**     | `B`    | $AC \leftarrow AC + M[M[X]]$              | Soma indireta apontada por X ao AC                                      |
 | **JUMPI**    | `C`    | $PC \leftarrow M[X]$                      | Desvio indireto para o endereço armazenado em X                         |
+| **LOADI**    | `D`    | $AC \leftarrow M[M[X]]$                   | Carrega valor por endereçamento indireto                                |
+| **STOREI**   | `E`    | $M[M[X]] \leftarrow AC$                   | Armazena valor por endereçamento indireto                               |
 | **DEC**      | `—`    | Dado Decimal                              | Reserva palavra de memória com valor decimal (16 bits)                  |
 | **HEX**      | `—`    | Dado Hexadecimal                          | Reserva palavra de memória com valor hexadecimal (16 bits)              |
 

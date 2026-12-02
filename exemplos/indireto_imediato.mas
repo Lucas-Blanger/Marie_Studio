@@ -1,0 +1,14 @@
+// Esperado: 7 e 42. Ptr guarda o endereco de Dest.
+        LOADIMMI 7
+        STOREI Ptr
+        LOADI Ptr
+        OUTPUT
+        LOADIMMI 1
+        SKIPCOND C00
+        JUMP Falha
+        LOADIMMI 42
+        OUTPUT
+        HALT
+Falha,  HALT
+Ptr,    HEX 00C
+Dest,   DEC 0
