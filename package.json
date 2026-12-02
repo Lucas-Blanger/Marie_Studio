@@ -2,7 +2,7 @@
   "name": "marie-studio",
   "displayName": "MARIE-Studio",
   "description": "Destaque de sintaxe e montador integrado para a linguagem Assembly do MARIE",
-  "version": "0.1.3",
+  "version": "0.1.5",
   "publisher": "marie-studio",
   "repository": {
     "type": "git",
@@ -65,7 +65,12 @@
       }
     ],
     "menus": {
-      "editor/context": [{ "when": "resourceLangId == marie", "command": "marie.toggleBreakpoint" }],
+      "editor/context": [
+        {
+          "when": "resourceLangId == marie",
+          "command": "marie.toggleBreakpoint"
+        }
+      ],
       "editor/title": [
         {
           "when": "resourceLangId == marie",

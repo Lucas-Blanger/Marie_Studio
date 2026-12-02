@@ -45,3 +45,9 @@ Todas as alterações notáveis neste projeto serão documentadas neste arquivo.
 ### Adicionado
 
 - Correção do readme e documentação do projeto
+
+## [0.0.5] - 2026-12-02
+
+### Adicionado
+
+- Correção e melhoria visual do DATAPATH
