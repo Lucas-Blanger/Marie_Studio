@@ -14,8 +14,11 @@ export const OPCODES: Record<string, string> = {
   SKIPCOND: "8",
   JUMP: "9",
   CLEAR: "A",
+  LOADIMMI: "A",
   ADDI: "B",
   JUMPI: "C",
+  LOADI: "D",
+  STOREI: "E",
 };
 
 //Instruções que NÃO recebem operando (o campo de endereço fica com zeros).

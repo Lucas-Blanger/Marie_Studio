@@ -120,11 +120,14 @@ Marie_Studio/
 | **INPUT**    | `5`    | $AC \leftarrow InREG$                     | Lê valor da entrada para o AC                                           |
 | **OUTPUT**   | `6`    | $OutREG \leftarrow AC$                    | Exibe valor do AC na saída                                              |
 | **HALT**     | `7`    | Parar execução                            | Interrompe a execução do programa                                       |
-| **SKIPCOND** | `8`    | Condição no AC                            | Pula próxima instrução se (`000`: AC < 0, `400`: AC = 0, `800`: AC > 0) |
+| **SKIPCOND** | `8`    | Condição no AC                            | Pula próxima instrução se (`000`: AC < 0, `400`: AC = 0, `800`: AC > 0, `C00`: AC ≠ 0) |
 | **JUMP**     | `9`    | $PC \leftarrow X$                         | Desvio incondicional para o endereço X                                  |
 | **CLEAR**    | `A`    | $AC \leftarrow 0$                         | Zera o Acumulador                                                       |
+| **LOADIMMI** | `A`    | $AC \leftarrow X$                         | Carrega valor imediato de 12 bits; `CLEAR` equivale a `LOADIMMI 0`      |
 | **ADDI**     | `B`    | $AC \leftarrow AC + M[M[X]]$              | Soma indireta apontada por X ao AC                                      |
 | **JUMPI**    | `C`    | $PC \leftarrow M[X]$                      | Desvio indireto para o endereço armazenado em X                         |
+| **LOADI**    | `D`    | $AC \leftarrow M[M[X]]$                   | Carrega valor por endereçamento indireto                                |
+| **STOREI**   | `E`    | $M[M[X]] \leftarrow AC$                   | Armazena valor por endereçamento indireto                               |
 | **DEC**      | `—`    | Dado Decimal                              | Reserva palavra de memória com valor decimal (16 bits)                  |
 | **HEX**      | `—`    | Dado Hexadecimal                          | Reserva palavra de memória com valor hexadecimal (16 bits)              |
 

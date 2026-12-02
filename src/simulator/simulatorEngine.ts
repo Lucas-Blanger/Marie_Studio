@@ -161,7 +161,7 @@ export class SimulatorEngine {
     const opcode = this._ir >>> 12;
     const operand = this._ir & 0x0fff;
     const afterFetch = this.registerValues();
-    const mnemonic = ["JnS", "LOAD", "STORE", "ADD", "SUBT", "INPUT", "OUTPUT", "HALT", "SKIPCOND", "JUMP", "CLEAR", "ADDI", "JUMPI"][opcode] || "Inválida";
+    const mnemonic = ["JnS", "LOAD", "STORE", "ADD", "SUBT", "INPUT", "OUTPUT", "HALT", "SKIPCOND", "JUMP", operand === 0 ? "CLEAR" : "LOADIMMI", "ADDI", "JUMPI", "LOADI", "STOREI"][opcode] || "Inválida";
     this._cycleTrace = [
       { phase: "fetch", description: `M[${fetchedAddress.toString(16).toUpperCase().padStart(3, "0")}] → IR (${this._ir.toString(16).toUpperCase().padStart(4, "0")})`, changed: this.changedRegisters(beforeFetch) },
       { phase: "decode", description: `${mnemonic} · operando ${operand.toString(16).toUpperCase().padStart(3, "0")}`, changed: [] },
@@ -235,6 +235,7 @@ export class SimulatorEngine {
         if (operand === 0x000 && this._ac < 0) skip = true;
         if (operand === 0x400 && this._ac === 0) skip = true;
         if (operand === 0x800 && this._ac > 0) skip = true;
+        if (operand === 0xc00 && this._ac !== 0) skip = true;
         if (skip) {
           this._pc = (this._pc + 1) & 0x0fff;
         }
@@ -244,8 +245,8 @@ export class SimulatorEngine {
         this._pc = operand;
         break;
       }
-      case 0xa: { // CLEAR
-        this._ac = 0;
+      case 0xa: { // LOADIMMI / CLEAR
+        this._ac = operand;
         break;
       }
       case 0xb: { // ADDI
@@ -261,6 +262,24 @@ export class SimulatorEngine {
         this._mar = operand;
         this._mbr = this._memory[this._mar];
         this._pc = this._mbr & 0x0fff;
+        break;
+      }
+      case 0xd: { // LOADI
+        this._mar = operand;
+        this._mbr = this._memory[this._mar];
+        this._mar = this._mbr & 0x0fff;
+        this._mbr = this._memory[this._mar];
+        this._lastAccessedMemory = this._mar;
+        this._ac = this.signedWord(this._mbr);
+        break;
+      }
+      case 0xe: { // STOREI
+        this._mar = operand;
+        this._mbr = this._memory[this._mar];
+        this._mar = this._mbr & 0x0fff;
+        this._mbr = this.toWord(this._ac);
+        this._memory[this._mar] = this._mbr;
+        this._lastModifiedMemory = this._mar;
         break;
       }
       default: {

@@ -520,12 +520,13 @@ export function getHtmlForWebview(): string {
       } else {
         const decode = cycleStages.find(item => item.phase === 'decode');
         const instruction = decode ? decode.description.split(' ')[0].toUpperCase() : '';
-        if (['LOAD', 'ADD', 'SUBT', 'ADDI', 'JUMPI'].includes(instruction)) {
+        if (['LOAD', 'LOADI', 'ADD', 'SUBT', 'ADDI', 'JUMPI'].includes(instruction)) {
           addFlow('data', true); addFlow('mbr', true);
         }
-        if (['LOAD', 'ADD', 'SUBT', 'ADDI'].includes(instruction)) addFlow('ac', true);
+        if (['LOAD', 'LOADI', 'ADD', 'SUBT', 'ADDI'].includes(instruction)) addFlow('ac', true);
         if (['ADD', 'SUBT', 'ADDI'].includes(instruction)) { addFlow('alu'); addFlow('alu-mbr'); }
-        if (instruction === 'STORE') { addFlow('ac'); addFlow('data'); addFlow('write'); }
+        if (['STORE', 'STOREI'].includes(instruction)) { addFlow('ac'); addFlow('data'); addFlow('write'); }
+        if (instruction === 'LOADIMMI') { addFlow('ir'); addFlow('data'); addFlow('ac', true); }
         if (instruction === 'JnS'.toUpperCase()) { addFlow('pc'); addFlow('data'); addFlow('write'); }
         if (instruction === 'OUTPUT') { addFlow('ac'); addFlow('data', true); addFlow('out', true); }
         if (instruction === 'INPUT' && stage.changed.length) { addFlow('in'); addFlow('data'); addFlow('ac', true); }

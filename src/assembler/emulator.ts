@@ -83,13 +83,19 @@ export async function runProgram(
         pc = operand;
         break;
       case 0xa:
-        ac = 0;
+        ac = operand;
         break;
       case 0xb:
-        ac = signedWord(memory[memory[operand] & 0x0fff]);
+        ac = signedWord(toWord(ac + signedWord(memory[memory[operand] & 0x0fff])));
         break;
       case 0xc:
         pc = memory[operand] & 0x0fff;
+        break;
+      case 0xd:
+        ac = signedWord(memory[memory[operand] & 0x0fff]);
+        break;
+      case 0xe:
+        memory[memory[operand] & 0x0fff] = toWord(ac);
         break;
       default:
         throw new Error(
@@ -112,6 +118,7 @@ function shouldSkip(condition: number, ac: number): boolean {
   if (condition === 0x000) return ac < 0;
   if (condition === 0x400) return ac === 0;
   if (condition === 0x800) return ac > 0;
+  if (condition === 0xc00) return ac !== 0;
   throw new Error(
     `Condição SKIPCOND inválida: ${condition.toString(16).toUpperCase()}.`,
   );
