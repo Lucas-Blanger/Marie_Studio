@@ -57,9 +57,15 @@
         "command": "marie.openSimulator",
         "title": "MARIE: Abrir Simulador Visual",
         "icon": "$(dashboard)"
+      },
+      {
+        "command": "marie.toggleBreakpoint",
+        "title": "MARIE: Alternar Breakpoint",
+        "icon": "$(debug-breakpoint)"
       }
     ],
     "menus": {
+      "editor/context": [{ "when": "resourceLangId == marie", "command": "marie.toggleBreakpoint" }],
       "editor/title": [
         {
           "when": "resourceLangId == marie",

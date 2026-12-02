@@ -48,7 +48,7 @@ const INSTRUCTION_DOCS: Record<
   SKIPCOND: {
     summary: "Pula a próxima instrução com base em uma condição",
     opcode: "8",
-    operation: "Pula próxima instrução se (000: AC < 0, 400: AC = 0, 800: AC > 0)",
+    operation: "Pula próxima instrução se (000: AC < 0, 400: AC = 0, 800: AC > 0, C00: AC ≠ 0)",
   },
   JUMP: {
     summary: "Desvio incondicional para o endereço X",
@@ -60,6 +60,11 @@ const INSTRUCTION_DOCS: Record<
     opcode: "A",
     operation: "AC ← 0",
   },
+  LOADIMMI: {
+    summary: "Carrega um valor imediato de 12 bits no AC; CLEAR equivale a LOADIMMI 0",
+    opcode: "A",
+    operation: "AC ← X",
+  },
   ADDI: {
     summary: "Soma indireta: soma o conteúdo apontado por X ao AC",
     opcode: "B",
@@ -69,6 +74,16 @@ const INSTRUCTION_DOCS: Record<
     summary: "Desvio indireto: desvia para o endereço armazenado em X",
     opcode: "C",
     operation: "PC ← M[X]",
+  },
+  LOADI: {
+    summary: "Carrega no AC o valor apontado indiretamente por X",
+    opcode: "D",
+    operation: "AC ← M[M[X]]",
+  },
+  STOREI: {
+    summary: "Armazena o AC no endereço apontado indiretamente por X",
+    opcode: "E",
+    operation: "M[M[X]] ← AC",
   },
   DEC: {
     summary: "Diretiva de dados: inteiro decimal (16 bits)",

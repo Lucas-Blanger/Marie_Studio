@@ -34,7 +34,7 @@
       "patterns": [
         {
           "name": "keyword.control.instruction.marie",
-          "match": "\\b(?i:(LOADI|STOREI|LOAD|STORE|ADDI|ADD|SUBT|INPUT|OUTPUT|HALT|SKIPCOND|JUMPI|JUMP|CLEAR|JNS))\\b"
+          "match": "\\b(?i:(LOADIMMI|LOADI|STOREI|LOAD|STORE|ADDI|ADD|SUBT|INPUT|OUTPUT|HALT|SKIPCOND|JUMPI|JUMP|CLEAR|JNS))\\b"
         }
       ]
     },
