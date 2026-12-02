@@ -125,46 +125,41 @@ Marie_Studio/
 
 ## Instruções Suportadas no MARIE
 
-<<<<<<< HEAD
-| Instrução | Opcode | Operação RTL | Descrição |
+| Instrução    | Opcode | Operação RTL            | Descrição                                                                                            |
 | :----------- | :----: | :---------------------- | :--------------------------------------------------------------------------------------------------- |
-| **JnS** | `0` | `M[X] ← PC, PC ← X + 1` | Desvio e armazenamento do endereço da instrução (Subrotina). |
-| **LOAD** | `1` | `AC ← M[X]` | Carrega conteúdo da memória X no AC. |
-| **STORE** | `2` | `M[X] ← AC` | Armazena o conteúdo do AC no endereço X. |
-| **ADD** | `3` | `AC ← AC + M[X]` | Soma o conteúdo da memória X ao AC. |
-| **SUBT** | `4` | `AC ← AC - M[X]` | Subtrai o conteúdo da memória X do AC. |
-| **INPUT** | `5` | `AC ← InREG` | Lê valor da entrada para o AC. |
-| **OUTPUT** | `6` | `OutREG ← AC` | Exibe o valor do AC na saída. |
-| **HALT** | `7` | — | Interrompe a execução do programa. |
-| **SKIPCOND** | `8` | Condição no AC | Pula a próxima instrução se a condição for satisfeita (`000`: AC < 0, `400`: AC = 0, `800`: AC > 0). |
-| **JUMP** | `9` | `PC ← X` | Desvio incondicional para o endereço X. |
-| **CLEAR** | `A` | `AC ← 0` | Zera o acumulador. |
-| **ADDI** | `B` | `AC ← AC + M[M[X]]` | Soma ao AC o conteúdo da posição de memória apontada indiretamente por X. |
-| **JUMPI** | `C` | `PC ← M[X]` | Desvio indireto para o endereço armazenado em X. |
-| **DEC** | `—` | Dado Decimal | Reserva uma palavra de memória com valor decimal (16 bits). |
-| **HEX** | `—` | Dado Hexadecimal | Reserva uma palavra de memória com valor hexadecimal (16 bits). |
-=======
-| Instrução | Opcode | Operação RTL | Descrição |
-| ------------ | ------ | ----------------------------------------- | ----------------------------------------------------------------------- |
-| **JnS** | `0` | $M[X] \leftarrow PC, PC \leftarrow X + 1$ | Desvio e armazenamento do endereço da instrução (Subrotina) |
-| **LOAD** | `1` | $AC \leftarrow M[X]$ | Carrega conteúdo da memória X no AC |
-| **STORE** | `2` | $M[X] \leftarrow AC$ | Armazena conteúdo do AC no endereço X |
-| **ADD** | `3` | $AC \leftarrow AC + M[X]$ | Soma conteúdo da memória X ao AC |
-| **SUBT** | `4` | $AC \leftarrow AC - M[X]$ | Subtrai conteúdo da memória X do AC |
-| **INPUT** | `5` | $AC \leftarrow InREG$ | Lê valor da entrada para o AC |
-| **OUTPUT** | `6` | $OutREG \leftarrow AC$ | Exibe valor do AC na saída |
-| **HALT** | `7` | Parar execução | Interrompe a execução do programa |
-| **SKIPCOND** | `8` | Condição no AC | Pula próxima instrução se (`000`: AC < 0, `400`: AC = 0, `800`: AC > 0, `C00`: AC ≠ 0) |
-| **JUMP** | `9` | $PC \leftarrow X$ | Desvio incondicional para o endereço X |
-| **CLEAR** | `A` | $AC \leftarrow 0$ | Zera o Acumulador |
-| **LOADIMMI** | `A` | $AC \leftarrow X$ | Carrega valor imediato de 12 bits; `CLEAR` equivale a `LOADIMMI 0` |
-| **ADDI** | `B` | $AC \leftarrow AC + M[M[X]]$ | Soma indireta apontada por X ao AC |
-| **JUMPI** | `C` | $PC \leftarrow M[X]$ | Desvio indireto para o endereço armazenado em X |
-| **LOADI** | `D` | $AC \leftarrow M[M[X]]$ | Carrega valor por endereçamento indireto |
-| **STOREI** | `E` | $M[M[X]] \leftarrow AC$ | Armazena valor por endereçamento indireto |
-| **DEC** | `—` | Dado Decimal | Reserva palavra de memória com valor decimal (16 bits) |
-| **HEX** | `—` | Dado Hexadecimal | Reserva palavra de memória com valor hexadecimal (16 bits) |
+| **JnS**      |  `0`   | `M[X] ← PC, PC ← X + 1` | Desvio e armazenamento do endereço da instrução (Subrotina).                                         |
+| **LOAD**     |  `1`   | `AC ← M[X]`             | Carrega conteúdo da memória X no AC.                                                                 |
+| **STORE**    |  `2`   | `M[X] ← AC`             | Armazena o conteúdo do AC no endereço X.                                                             |
+| **ADD**      |  `3`   | `AC ← AC + M[X]`        | Soma o conteúdo da memória X ao AC.                                                                  |
+| **SUBT**     |  `4`   | `AC ← AC - M[X]`        | Subtrai o conteúdo da memória X do AC.                                                               |
+| **INPUT**    |  `5`   | `AC ← InREG`            | Lê valor da entrada para o AC.                                                                       |
+| **OUTPUT**   |  `6`   | `OutREG ← AC`           | Exibe o valor do AC na saída.                                                                        |
+| **HALT**     |  `7`   | —                       | Interrompe a execução do programa.                                                                   |
+| **SKIPCOND** |  `8`   | Condição no AC          | Pula a próxima instrução se a condição for satisfeita (`000`: AC < 0, `400`: AC = 0, `800`: AC > 0). |
+| **JUMP**     |  `9`   | `PC ← X`                | Desvio incondicional para o endereço X.                                                              |
+| **CLEAR**    |  `A`   | `AC ← 0`                | Zera o acumulador.                                                                                   |
+| **ADDI**     |  `B`   | `AC ← AC + M[M[X]]`     | Soma ao AC o conteúdo da posição de memória apontada indiretamente por X.                            |
+| **JUMPI**    |  `C`   | `PC ← M[X]`             | Desvio indireto para o endereço armazenado em X.                                                     |
+| **DEC**      |  `—`   | Dado Decimal            | Reserva uma palavra de memória com valor decimal (16 bits).                                          |
+| **HEX**      |  `—`   | Dado Hexadecimal        | Reserva uma palavra de memória com valor hexadecimal (16 bits).                                      |
 
-> > > > > > > 3cb1cb29dabc50a740d2cbccd01374b9e6360668
-
----
+| Instrução    | Opcode | Operação RTL                              | Descrição                                                                              |
+| ------------ | ------ | ----------------------------------------- | -------------------------------------------------------------------------------------- |
+| **JnS**      | `0`    | $M[X] \leftarrow PC, PC \leftarrow X + 1$ | Desvio e armazenamento do endereço da instrução (Subrotina)                            |
+| **LOAD**     | `1`    | $AC \leftarrow M[X]$                      | Carrega conteúdo da memória X no AC                                                    |
+| **STORE**    | `2`    | $M[X] \leftarrow AC$                      | Armazena conteúdo do AC no endereço X                                                  |
+| **ADD**      | `3`    | $AC \leftarrow AC + M[X]$                 | Soma conteúdo da memória X ao AC                                                       |
+| **SUBT**     | `4`    | $AC \leftarrow AC - M[X]$                 | Subtrai conteúdo da memória X do AC                                                    |
+| **INPUT**    | `5`    | $AC \leftarrow InREG$                     | Lê valor da entrada para o AC                                                          |
+| **OUTPUT**   | `6`    | $OutREG \leftarrow AC$                    | Exibe valor do AC na saída                                                             |
+| **HALT**     | `7`    | Parar execução                            | Interrompe a execução do programa                                                      |
+| **SKIPCOND** | `8`    | Condição no AC                            | Pula próxima instrução se (`000`: AC < 0, `400`: AC = 0, `800`: AC > 0, `C00`: AC ≠ 0) |
+| **JUMP**     | `9`    | $PC \leftarrow X$                         | Desvio incondicional para o endereço X                                                 |
+| **CLEAR**    | `A`    | $AC \leftarrow 0$                         | Zera o Acumulador                                                                      |
+| **LOADIMMI** | `A`    | $AC \leftarrow X$                         | Carrega valor imediato de 12 bits; `CLEAR` equivale a `LOADIMMI 0`                     |
+| **ADDI**     | `B`    | $AC \leftarrow AC + M[M[X]]$              | Soma indireta apontada por X ao AC                                                     |
+| **JUMPI**    | `C`    | $PC \leftarrow M[X]$                      | Desvio indireto para o endereço armazenado em X                                        |
+| **LOADI**    | `D`    | $AC \leftarrow M[M[X]]$                   | Carrega valor por endereçamento indireto                                               |
+| **STOREI**   | `E`    | $M[M[X]] \leftarrow AC$                   | Armazena valor por endereçamento indireto                                              |
+| **DEC**      | `—`    | Dado Decimal                              | Reserva palavra de memória com valor decimal (16 bits)                                 |
+| **HEX**      | `—`    | Dado Hexadecimal                          | Reserva palavra de memória com valor hexadecimal (16 bits)                             |
